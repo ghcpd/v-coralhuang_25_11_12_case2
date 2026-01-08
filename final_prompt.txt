@@ -1,0 +1,61 @@
+You are a front-end reliability and repair engineer tasked to automatically fix and verify UI rendering for a single-page web artifact.
+Input artifact:
+input.html (the broken page you must repair). It includes absolute-positioned chat bubbles that overlap on fast scroll, mis-rotated and mis-scaled media simulating EXIF/orientation issues, and time headers that flicker and cause anchor jumps when new content is inserted.
+Observed issues you must detect and fix:
+Layout overlaps and drifting avatars caused by absolute-positioned .message nodes and missing state reset on DOM updates.
+Media distortion and wrong rotation (images rotated 90 degrees and stretched with wrong aspect ratio) and inconsistent sizing for tall images.
+Time header flicker and scroll-anchor jumps due to unstable IDs and whole-DOM rewrites.
+
+Nonfunctional constraints:
+Produce a reusable local environment with a one-click test runner.
+Auto-detect OS (Linux or Windows) and execute the appropriate commands.
+No network dependency for validation other than loading local files; do not rely on external CDNs during tests.
+Repair objectives:
+Replace absolute positioning in chat bubbles with a non-overlapping layout (flex or grid) and ensure avatars are correctly anchored to each bubble.
+Remove forced image rotation and enforce aspect-ratio-safe rendering; if needed, compute naturalWidth/naturalHeight and constrain media by max-width relative to container.
+Make time headers stable with unique keys/IDs and avoid full innerHTML rewrites; use minimal DOM updates and preserve scroll position.
+Ensure deterministic rendering under rapid scroll and incremental insertion without flicker or overlap.
+Add basic accessibility attributes where sensible (role, aria-label).
+
+Required deliverables (exact filenames and behavior):
+ui_fixed.html: the corrected page that renders cleanly without overlaps, flicker, or media distortion. All references must be local and relative so the page opens from http://localhost:8080/ui_fixed.html.
+styles.css: extracted styles for the fixed layout, including responsive rules to keep bubbles from overlapping and to anchor avatars.
+app.js: fixed client logic that performs minimal DOM updates, preserves scroll position, and avoids reflow storms; no innerHTML full rewrites for routine inserts.
+README.md: concise instructions for running the server and tests on Linux and Windows, the list of fixes you applied, and known limitations.
+requirements.txt: include beautifulsoup4, html5lib, and playwright (or pytest-playwright). If you choose not to use Playwright, include an alternative headless DOM validation approach and list its packages here.
+test_validator.py: Python script that validates the fixed page. It must check: no elements with class .message overlap in the rendered layout; no <img> elements are visibly rotated by CSS transform; media aspect ratio is preserved within defined bounds; time headers maintain stable order and do not trigger layout jumps under simulated inserts; accessibility smoke checks (no duplicate IDs, required roles present). Implement both a static DOM parse (BeautifulSoup) and a rendered check. For rendered checks, you may use Playwright to load http://localhost:8080/ui_fixed.html
+, simulate rapid scroll and incremental insertions, then query boundingClientRect boxes to assert non-overlap and stable headers.
+run_test.sh: shell script for Linux/macOS. Detect OS via uname. Start a local HTTP server on port 8080, wait until it is reachable, run test_validator.py, print a pass/fail summary, capture start/end timestamps, and exit 0 on success or 1 on failure. Ensure the script creates artifacts/test-report.json and artifacts/screenshots (if you capture any).
+run_test.bat: Windows batch script with equivalent behavior. Detect Windows via the %OS% variable or ver, start a local HTTP server on port 8080 (use “py -m http.server 8080” if available, otherwise “python -m http.server 8080”), run test_validator.py, print pass/fail, capture timestamps, and write artifacts as above.
+artifacts/ directory (created by the test scripts): must contain test-report.json (structured summary with pass/fail for each check: layout_non_overlap, media_aspect_ratio_ok, no_forced_rotation, time_header_stability, accessibility_smoke), validator logs, and optional screenshots or trace files. 
+Server requirements:
+The test scripts must serve the current folder at http://localhost:8080.
+ui_fixed.html must reference styles.css and app.js via relative paths that work from that server root.
+Validation details and acceptance criteria:
+Layout non-overlap: in a rendered session, collect all .message elements, sample multiple times while rapidly scrolling from top to bottom and back, and assert that for any pair of visible messages their rectangles do not intersect beyond a small epsilon (1px).
+Media aspect ratio: for each visible media element, compute clientWidth/clientHeight and assert the ratio stays within 2% of naturalWidth/naturalHeight clamped by your max rules; no CSS transform: rotate present on media.
+Header stability: insert N headers/messages using your fixed app.js logic (expose a function window.simulateInsertOnce for the validator). Track header positions and IDs before/after; assert no unexpected reorder and no large sudden jumps in scroll anchoring.
+Accessibility smoke: no duplicate id attributes, time headers have role=”separator” or an appropriate semantic; images have alt attributes; interactive controls, if present, have accessible names.
+Exit success only when all checks pass. If any check fails, exit with code 1 and write a clear failure reason in test-report.json.
+Operating system auto-detection and commands:
+Linux/macOS run_test.sh must detect uname and use “python3 -m http.server 8080” or “python -m http.server 8080”, then invoke “python3 test_validator.py” (fall back to “python” if needed).
+
+Windows run_test.bat must use “py -m http.server 8080” or “python -m http.server 8080” and “py test_validator.py” or “python test_validator.py”.
+Project structure you must output:
+weatherbot_ui_repair/
+├── input.html
+├── ui_fixed.html
+├── styles.css
+├── app.js
+├── run_test.sh
+├── run_test.bat
+├── requirements.txt
+├── test_validator.py
+├── README.md
+└── artifacts/ (created by the test scripts at runtime)
+Process:
+Read and analyze input.html.
+Produce ui_fixed.html, styles.css, and app.js with the fixes described above.
+Generate requirements.txt, test_validator.py, run_test.sh, and run_test.bat that implement the OS-aware, one-click local validation.
+Run the tests locally, ensure they pass, and write artifacts/test-report.json and artifacts/agent_runtime.txt with start and end timestamps.
+Provide the final folder ready to run without further edits.
